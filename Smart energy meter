@@ -1,0 +1,41 @@
+#include <ESP8266WiFi.h>
+#include <ThingSpeak.h>
+
+const char* ssid = "Your_WiFi_Name";
+const char* password = "Your_WiFi_Password";
+unsigned long channelID = Your_ThingSpeak_Channel_ID;
+const char* writeAPIKey = "Your_ThingSpeak_API_Key";
+
+WiFiClient client;
+int sensorPin = A0;  // ACS712 current sensor
+float voltage = 230.0;  // AC voltage (constant)
+float calibration = 0.066;  // Sensor sensitivity for ACS712-30A
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.begin(ssid, password);
+  ThingSpeak.begin(client);
+  Serial.println("Connecting to WiFi...");
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\nConnected!");
+}
+
+void loop() {
+  int sensorValue = analogRead(sensorPin);
+  float voltageValue = (sensorValue / 1024.0) * 5.0;
+  float current = (voltageValue - 2.5) / calibration;  // Convert to Amps
+  float power = voltage * current;  // P = V × I
+
+  Serial.print("Current: "); Serial.print(current); Serial.println(" A");
+  Serial.print("Power: "); Serial.print(power); Serial.println(" W");
+
+  // Upload data to ThingSpeak
+  ThingSpeak.setField(1, current);
+  ThingSpeak.setField(2, power);
+  ThingSpeak.writeFields(channelID, writeAPIKey);
+
+  delay(15000); // Update every 15 seconds
+}
